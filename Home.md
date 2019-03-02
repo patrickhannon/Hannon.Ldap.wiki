@@ -1,0 +1,58 @@
+//Create app Settings for LDAP
+<add key="LDAPPassword" value="" />
+<add key="LDAPPath" value="192.168.0.3:389" />
+<add key="LDAPUser" value="Administrator" />
+<add key="LDAPDomain" value="hannon.local " />
+
+//Used Program.cs to run test
+namespace Hannon.Ldap
+{
+    class Program
+    {
+        private static string _lDAPUser;
+        private static string _lDAPPath;
+        private static string _lDAPPassword;
+        private static string _lDAPDomain;
+
+        static void Main(string[] args)
+        {
+            _lDAPUser = ConfigurationManager.AppSettings["LDAPUser"];
+            _lDAPDomain = ConfigurationManager.AppSettings["LDAPPath"];
+            _lDAPPassword = ConfigurationManager.AppSettings["LDAPPassword"];
+            _lDAPPath = ConfigurationManager.AppSettings["LDAPDomain"];
+
+            var client = new LdapHelper(_lDAPUser, _lDAPDomain, _lDAPPassword, _lDAPPath);
+
+            //Searching for all users
+            var searchResult = client.search("cn=Users,dc=hannon,dc=local", "objectClass=*");
+            foreach (Dictionary<string, string> d in searchResult)
+            {
+                Debug.WriteLine(String.Join("\r\n", d.Select(x => x.Key + ": " + x.Value).ToArray()));
+            }
+
+            //Validating credentials using LDAP bind
+            //For this to work the server must be configured to map users correctly to its internal database
+            if (client.ValidateUserByBind(_lDAPUser, _lDAPPassword))
+            {
+                Debug.WriteLine("Valid credentials (bind)");
+            }
+            else
+            {
+                Debug.WriteLine("Invalid credentials (bind)");
+            }
+
+            try
+            {
+                //Adding a user
+                client.AddUser(new UserModel("cn=sampleuser,cn=users,dc=hannon,dc=local",
+                    "testuser", "Users", "_Scripting!@#"));
+            }
+            catch (Exception e)
+            {
+                //The user may already exist
+                Debug.WriteLine(e);
+            }
+        }
+    }
+}
+
